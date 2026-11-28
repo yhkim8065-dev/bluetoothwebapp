@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f5f7fb">
+  <meta name="theme-color" content="#101a3a">
   <meta name="description" content="Web Bluetooth로 ESP32 NeoPixel의 색상을 제어합니다.">
   <title>ESP32 BLE 라이트 컨트롤러</title>
   <style>
@@ -101,7 +101,87 @@ button { font: inherit; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
-  </style>
+
+/* Glassmorphism theme */
+:root {
+  color-scheme: dark;
+  color: #f4f6ff;
+  background: #101a3a;
+  --muted: #bdc6de;
+  --line: rgba(220, 229, 255, .2);
+  --blue: #9eafff;
+  --navy: #f4f6ff;
+}
+body {
+  color: #f4f6ff;
+  background:
+    radial-gradient(ellipse at 12% 8%, rgba(91, 113, 255, .4), transparent 38%),
+    radial-gradient(ellipse at 90% 37%, rgba(26, 204, 209, .2), transparent 32%),
+    linear-gradient(135deg, #111a3d 0%, #1b2250 52%, #101a38 100%);
+  background-attachment: fixed;
+}
+.app-shell { position: relative; z-index: 1; }
+.topbar { border-bottom-color: rgba(226, 233, 255, .17); }
+.brand { color: #f4f6ff; }
+.brand-mark {
+  color: #fff;
+  background: linear-gradient(145deg, rgba(255,255,255,.3), rgba(255,255,255,.08));
+  border: 1px solid rgba(255,255,255,.28);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 8px 24px rgba(0,0,0,.16);
+}
+.brand-muted { color: #aeb9dc; }
+.protocol-badge, .status-pill, .button-secondary, .color-preview {
+  color: #dce4ff;
+  background: rgba(255,255,255,.09);
+  border-color: rgba(230,237,255,.22);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.protocol-dot { background: #87f2db; box-shadow: 0 0 0 3px rgba(135,242,219,.15), 0 0 16px rgba(135,242,219,.65); }
+.hero h1, .panel-heading h2 { color: #f6f7ff; }
+.hero h1 span { color: #b8c4ef; }
+.hero-copy, .panel-copy, .footer-note, .send-count, .feedback { color: #bac4df; }
+.panel {
+  border: 1px solid rgba(230,237,255,.22);
+  background: linear-gradient(145deg, rgba(255,255,255,.16), rgba(255,255,255,.065));
+  box-shadow: 0 22px 55px rgba(2,8,35,.25), inset 0 1px 0 rgba(255,255,255,.17);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+}
+.status-pill { color: #d1d9ef; }
+.status-pill.is-connected { color: #a5f4cf; border-color: rgba(98,235,173,.38); background: rgba(37,166,110,.16); }
+.status-pill.is-connected .status-indicator { box-shadow: 0 0 0 3px rgba(98,235,173,.16); }
+.status-pill.is-error { color: #ffc1bd; border-color: rgba(255,132,123,.4); background: rgba(210,67,72,.16); }
+.button-primary {
+  color: #182044;
+  background: linear-gradient(135deg, #dce4ff, #aebeff);
+  box-shadow: 0 8px 24px rgba(117,139,255,.23), inset 0 1px 0 rgba(255,255,255,.75);
+}
+.button-secondary { color: #e2e8fa; }
+.device-name { color: #aebdff; }
+.support-note { color: #ffaaa5; }
+.color-button {
+  border-color: rgba(230,237,255,.2);
+  background: rgba(255,255,255,.075) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.color-button.red { background-image: linear-gradient(145deg, rgba(255,113,122,.16), rgba(255,255,255,.035)) !important; }
+.color-button.yellow { background-image: linear-gradient(145deg, rgba(255,219,97,.16), rgba(255,255,255,.035)) !important; }
+.color-button.off { background-image: linear-gradient(145deg, rgba(194,205,232,.13), rgba(255,255,255,.035)) !important; }
+.color-preview { border-color: rgba(255,255,255,.2); }
+.color-label { color: #f2f4ff; }
+.data-chip { color: #bac4df; }
+.data-chip b { color: #f4f6ff; }
+.lock-icon { color: #dce4ff; border-color: rgba(226,233,255,.3); }
+
+@media (max-width: 560px) {
+  .panel { background: linear-gradient(145deg, rgba(255,255,255,.18), rgba(255,255,255,.075)); }
+}
+
+</style>
+
 </head>
 <body>
   <main class="app-shell">
@@ -175,164 +255,144 @@ button { font: inherit; }
       <p>연결은 브라우저에서 직접 이루어집니다. HTTPS 또는 localhost에서 Chrome·Edge로 열어주세요.</p>
     </footer>
   </main>
-
   <script>
-    // UUIDs and message format match kocoafab-1.0.6/ble_library.py.
-    const UART_SERVICE_UUID = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
-    // ble_library calls this its UART_RX characteristic: the browser writes commands here.
-    const UART_RX_CHARACTERISTIC_UUID = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
+// UUIDs and message format match kocoafab-1.0.6/ble_library.py.
+const UART_SERVICE_UUID = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
+// ble_library calls this its UART_RX characteristic: the browser writes commands here.
+const UART_RX_CHARACTERISTIC_UUID = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
 
-    const connectButton = document.querySelector("#connectButton");
-    const disconnectButton = document.querySelector("#disconnectButton");
-    const statusPill = document.querySelector("#connectionStatus");
-    const statusText = document.querySelector("#statusText");
-    const deviceName = document.querySelector("#deviceName");
-    const supportNote = document.querySelector("#supportNote");
-    const feedback = document.querySelector("#feedback");
-    const lastSent = document.querySelector("#lastSent");
-    const colorButtons = [...document.querySelectorAll(".color-button")];
+const connectButton = document.querySelector("#connectButton");
+const disconnectButton = document.querySelector("#disconnectButton");
+const statusPill = document.querySelector("#connectionStatus");
+const statusText = document.querySelector("#statusText");
+const deviceName = document.querySelector("#deviceName");
+const supportNote = document.querySelector("#supportNote");
+const feedback = document.querySelector("#feedback");
+const lastSent = document.querySelector("#lastSent");
+const colorButtons = [...document.querySelectorAll(".color-button")];
 
-    let bluetoothDevice = null;
-    let rxCharacteristic = null;
-    let busy = false;
+let bluetoothDevice = null;
+let rxCharacteristic = null;
+let busy = false;
 
-    function setStatus(message, state = "idle") {
-      statusText.textContent = message;
-      statusPill.classList.toggle("is-connected", state === "connected");
-      statusPill.classList.toggle("is-error", state === "error");
-    }
+function setStatus(message, state = "idle") {
+  statusText.textContent = message;
+  statusPill.classList.toggle("is-connected", state === "connected");
+  statusPill.classList.toggle("is-error", state === "error");
+}
 
-    function setBusy(value) {
-      busy = value;
-      connectButton.disabled = value || Boolean(bluetoothDevice?.gatt?.connected);
-      disconnectButton.disabled = value || !bluetoothDevice?.gatt?.connected;
-      colorButtons.forEach((button) => {
-        button.disabled = value || !bluetoothDevice?.gatt?.connected;
-      });
-    }
+function setBusy(value) {
+  busy = value;
+  connectButton.disabled = value || Boolean(bluetoothDevice?.gatt?.connected);
+  disconnectButton.disabled = value || !bluetoothDevice?.gatt?.connected;
+  colorButtons.forEach((button) => {
+    button.disabled = value || !bluetoothDevice?.gatt?.connected;
+  });
+}
 
-    function handleDisconnected() {
-      rxCharacteristic = null;
-      setStatus("연결 해제됨");
-      deviceName.hidden = true;
-      setBusy(false);
-      feedback.textContent = "ESP32 연결이 끊겼습니다. 다시 연결할 수 있어요.";
-    }
+function handleDisconnected() {
+  rxCharacteristic = null;
+  setStatus("연결 해제됨");
+  deviceName.hidden = true;
+  setBusy(false);
+  feedback.textContent = "ESP32 연결이 끊겼습니다. 다시 연결할 수 있어요.";
+}
 
-    async function connectBluetooth() {
-      if (!navigator.bluetooth) {
-        setStatus("Web Bluetooth 미지원", "error");
-        feedback.textContent =
-          "Chrome 또는 Edge 브라우저에서 HTTPS/localhost로 페이지를 열어주세요.";
-        return;
-      }
+async function connectBluetooth() {
+  if (!navigator.bluetooth) {
+    setStatus("Web Bluetooth 미지원", "error");
+    feedback.textContent = "Chrome 또는 Edge 브라우저에서 HTTPS/localhost로 페이지를 열어주세요.";
+    return;
+  }
 
-      setBusy(true);
-      setStatus("ESP32 검색 중…");
-      feedback.textContent = "기기 선택 창에서 ESP32를 선택하세요.";
+  setBusy(true);
+  setStatus("ESP32 검색 중…");
+  feedback.textContent = "기기 선택 창에서 ESP32를 선택하세요.";
 
-      try {
-        bluetoothDevice = await navigator.bluetooth.requestDevice({
-          filters: [{ namePrefix: "ESP" }],
-          optionalServices: [UART_SERVICE_UUID],
-        });
-
-        bluetoothDevice.addEventListener(
-          "gattserverdisconnected",
-          handleDisconnected
-        );
-
-        const server = await bluetoothDevice.gatt.connect();
-        const service = await server.getPrimaryService(UART_SERVICE_UUID);
-        rxCharacteristic = await service.getCharacteristic(
-          UART_RX_CHARACTERISTIC_UUID
-        );
-
-        deviceName.textContent =
-          `연결된 기기 · ${bluetoothDevice.name || "ESP32"}`;
-        deviceName.hidden = false;
-        setStatus("연결됨", "connected");
-        feedback.textContent =
-          "연결되었습니다. 색상 버튼을 눌러 명령을 보내세요.";
-      } catch (error) {
-        console.error("BLE connection failed:", error);
-        rxCharacteristic = null;
-
-        if (error.name === "NotFoundError") {
-          setStatus("기기 선택 취소");
-          feedback.textContent =
-            "기기 선택이 취소되었습니다. 연결 버튼으로 다시 시도하세요.";
-        } else {
-          setStatus("연결 실패", "error");
-          feedback.textContent =
-            error.message ||
-            "ESP32 연결에 실패했습니다. 전원과 BLE 광고를 확인하세요.";
-        }
-
-        bluetoothDevice = null;
-      } finally {
-        setBusy(false);
-      }
-    }
-
-    function disconnectBluetooth() {
-      if (bluetoothDevice?.gatt?.connected) {
-        bluetoothDevice.gatt.disconnect();
-      } else {
-        handleDisconnected();
-      }
-    }
-
-    async function sendCommand(value, label) {
-      if (!rxCharacteristic || !bluetoothDevice?.gatt?.connected || busy) {
-        feedback.textContent = "먼저 ESP32에 연결하세요.";
-        return;
-      }
-
-      setBusy(true);
-
-      try {
-        // ble_library.py runs value.decode("utf-8"), so send the ASCII digit as UTF-8 text.
-        const payload = new TextEncoder().encode(value);
-
-        if (typeof rxCharacteristic.writeValueWithoutResponse === "function") {
-          await rxCharacteristic.writeValueWithoutResponse(payload);
-        } else {
-          await rxCharacteristic.writeValue(payload);
-        }
-
-        lastSent.textContent = `전송 완료 · ${value}`;
-        feedback.textContent = `“${label}” 명령을 전송했습니다.`;
-      } catch (error) {
-        console.error("BLE write failed:", error);
-        feedback.textContent =
-          "전송에 실패했습니다. 연결 상태를 확인하고 다시 눌러주세요.";
-
-        if (!bluetoothDevice?.gatt?.connected) {
-          handleDisconnected();
-        }
-      } finally {
-        setBusy(false);
-      }
-    }
-
-    connectButton.addEventListener("click", connectBluetooth);
-    disconnectButton.addEventListener("click", disconnectBluetooth);
-
-    colorButtons.forEach((button) => {
-      button.addEventListener("click", () => {
-        const label = button.querySelector(".color-label").textContent;
-        sendCommand(button.dataset.value, label);
-      });
+  try {
+    bluetoothDevice = await navigator.bluetooth.requestDevice({
+      filters: [{ namePrefix: "ESP" }],
+      optionalServices: [UART_SERVICE_UUID],
     });
+    bluetoothDevice.addEventListener("gattserverdisconnected", handleDisconnected);
 
-    if (!navigator.bluetooth) {
-      supportNote.textContent =
-        "이 브라우저는 Web Bluetooth를 지원하지 않거나 보안 연결이 아닙니다. Chrome/Edge의 HTTPS 또는 localhost에서 사용하세요.";
-      supportNote.hidden = false;
+    const server = await bluetoothDevice.gatt.connect();
+    const service = await server.getPrimaryService(UART_SERVICE_UUID);
+    rxCharacteristic = await service.getCharacteristic(UART_RX_CHARACTERISTIC_UUID);
+
+    deviceName.textContent = `연결된 기기 · ${bluetoothDevice.name || "ESP32"}`;
+    deviceName.hidden = false;
+    setStatus("연결됨", "connected");
+    feedback.textContent = "연결되었습니다. 색상 버튼을 눌러 명령을 보내세요.";
+  } catch (error) {
+    console.error("BLE connection failed:", error);
+    rxCharacteristic = null;
+    if (error.name === "NotFoundError") {
+      setStatus("기기 선택 취소");
+      feedback.textContent = "기기 선택이 취소되었습니다. 연결 버튼으로 다시 시도하세요.";
+    } else {
+      setStatus("연결 실패", "error");
+      feedback.textContent = error.message || "ESP32와 연결하지 못했습니다. 전원과 BLE 광고를 확인하세요.";
     }
-
+    bluetoothDevice = null;
+  } finally {
     setBusy(false);
-  </script>
+  }
+}
+
+function disconnectBluetooth() {
+  if (bluetoothDevice?.gatt?.connected) {
+    bluetoothDevice.gatt.disconnect();
+  } else {
+    handleDisconnected();
+  }
+}
+
+async function sendCommand(value, label) {
+  if (!rxCharacteristic || !bluetoothDevice?.gatt?.connected || busy) {
+    feedback.textContent = "먼저 ESP32에 연결하세요.";
+    return;
+  }
+
+  setBusy(true);
+  try {
+    // ble_library.py runs value.decode("utf-8"), so send the ASCII digit as UTF-8 text.
+    const payload = new TextEncoder().encode(value);
+    if (typeof rxCharacteristic.writeValueWithoutResponse === "function") {
+      await rxCharacteristic.writeValueWithoutResponse(payload);
+    } else {
+      await rxCharacteristic.writeValue(payload);
+    }
+    lastSent.textContent = `전송 완료 · ${value}`;
+    feedback.textContent = `“${label}” 명령을 전송했습니다.`;
+  } catch (error) {
+    console.error("BLE write failed:", error);
+    feedback.textContent = "전송에 실패했습니다. 연결 상태를 확인하고 다시 눌러주세요.";
+    if (!bluetoothDevice?.gatt?.connected) handleDisconnected();
+  } finally {
+    setBusy(false);
+  }
+}
+
+connectButton.addEventListener("click", connectBluetooth);
+disconnectButton.addEventListener("click", disconnectBluetooth);
+colorButtons.forEach((button) => {
+  button.addEventListener("click", () => {
+    sendCommand(button.dataset.value, button.querySelector(".color-label").textContent);
+  });
+});
+
+if (!navigator.bluetooth) {
+  supportNote.textContent = "이 브라우저는 Web Bluetooth를 지원하지 않거나 보안 연결이 아닙니다. Chrome/Edge의 HTTPS 또는 localhost에서 사용하세요.";
+  supportNote.hidden = false;
+}
+
+setBusy(false);
+
+</script>
 </body>
 </html>
+
+
+
+
