@@ -6,238 +6,384 @@
   <meta name="theme-color" content="#f5f7fb">
   <meta name="description" content="Web Bluetooth로 ESP32 NeoPixel의 색상을 제어합니다.">
   <title>ESP32 BLE 라이트 컨트롤러</title>
+
   <style>
-:root {
-  color-scheme: light;
-  font-family: "DM Sans", "Noto Sans KR", sans-serif;
-  color: #172033;
-  background: #f5f7fb;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  --muted: #7b8495;
-  --line: #e7eaf0;
-  --blue: #4358d8;
-  --navy: #111a2f;
-}
-
-* { box-sizing: border-box; }
-body { margin: 0; min-width: 320px; min-height: 100vh; background: #f5f7fb; }
-button { font: inherit; }
-.app-shell { width: min(100% - 40px, 790px); margin: 0 auto; padding-bottom: 54px; }
-
-.topbar { height: 76px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #e8ebf1; }
-.brand { display: inline-flex; gap: 11px; align-items: center; text-decoration: none; color: var(--navy); font-size: 15px; font-weight: 800; letter-spacing: -.025em; }
-.brand-mark { display: grid; width: 31px; height: 31px; place-items: center; border-radius: 10px; background: var(--navy); color: white; font-size: 16px; }
-.brand-muted { margin-left: 7px; color: #9098a7; font-size: 10px; font-weight: 700; letter-spacing: .12em; }
-.protocol-badge { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 99px; color: #697386; background: #fff; font-size: 11px; font-weight: 700; }
-.protocol-dot { width: 7px; height: 7px; border-radius: 50%; background: #6876df; box-shadow: 0 0 0 3px #eef0ff; }
-
-.hero { padding: 58px 0 31px; }
-.eyebrow, .step-label { margin: 0 0 13px; color: var(--blue); font-size: 10px; font-weight: 800; letter-spacing: .16em; }
-.hero h1 { margin: 0; color: var(--navy); font-size: clamp(34px, 7vw, 51px); line-height: 1.2; letter-spacing: -.055em; font-weight: 800; }
-.hero h1 span { color: #8a94a8; }
-.hero-copy { margin: 17px 0 0; color: #717b8e; font-size: 14px; }
-
-.panel { margin-top: 18px; padding: 25px 27px 27px; border: 1px solid #e7eaf0; border-radius: 19px; background: #fff; box-shadow: 0 9px 28px rgba(23, 32, 51, .035); }
-.panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.panel-heading h2 { margin: 0; color: var(--navy); font-size: 19px; letter-spacing: -.035em; }
-.step-label { margin-bottom: 6px; font-size: 9px; }
-.panel-copy { margin: 12px 0 20px; color: var(--muted); font-size: 12px; line-height: 1.7; }
-.panel-copy strong { color: #45506a; }
-
-.status-pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 11px; border: 1px solid #e7eaf0; border-radius: 99px; color: #788194; background: #fafbfc; font-size: 11px; font-weight: 700; white-space: nowrap; }
-.status-indicator { width: 7px; height: 7px; border-radius: 50%; background: #adb4c2; }
-.status-pill.is-connected { color: #18794e; border-color: #d4efdf; background: #f1fbf5; }
-.status-pill.is-connected .status-indicator { background: #26a269; box-shadow: 0 0 0 3px #dff5e8; }
-.status-pill.is-error { color: #bd3b37; border-color: #f4d8d5; background: #fff6f5; }
-.status-pill.is-error .status-indicator { background: #dc5048; }
-
-.connection-actions { display: flex; gap: 10px; }
-.button { min-height: 45px; padding: 0 18px; border: 1px solid transparent; border-radius: 11px; cursor: pointer; font-size: 12px; font-weight: 700; transition: transform .16s ease, box-shadow .16s ease, background .16s ease; }
-.button:not(:disabled):hover, .color-button:not(:disabled):hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(24, 35, 68, .1); }
-.button:disabled, .color-button:disabled { cursor: not-allowed; opacity: .48; }
-.button-primary { min-width: 160px; color: #fff; background: var(--navy); }
-.button-primary span { margin-right: 8px; font-size: 15px; }
-.button-secondary { color: #596477; border-color: #e4e8ef; background: #fff; }
-.device-name { margin: 15px 0 0; color: #4358d8; font-size: 11px; font-weight: 700; }
-.support-note { margin: 12px 0 0; color: #b23c36; font-size: 11px; line-height: 1.6; }
-
-.controls-panel { padding-bottom: 19px; }
-.send-count { color: #9aa2b1; font-size: 10px; font-weight: 700; }
-.color-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.color-button { display: flex; min-height: 152px; flex-direction: column; align-items: flex-start; justify-content: space-between; padding: 16px; border: 1px solid #e7eaf0; border-radius: 14px; background: #fff; text-align: left; cursor: pointer; transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease; }
-.color-button.red { background: linear-gradient(145deg, #fff, #fff8f7); }
-.color-button.yellow { background: linear-gradient(145deg, #fff, #fffdf1); }
-.color-button.off { background: linear-gradient(145deg, #fff, #f7f8fb); }
-.color-preview { display: grid; width: 35px; height: 35px; place-items: center; border: 1px solid rgba(20, 28, 45, .07); border-radius: 11px; background: #fff; }
-.color-preview span { width: 13px; height: 13px; border-radius: 50%; }
-.red .color-preview span { background: #f04444; box-shadow: 0 0 12px rgba(240, 68, 68, .46); }
-.yellow .color-preview span { background: #f2c230; box-shadow: 0 0 12px rgba(242, 194, 48, .55); }
-.off .color-preview span { background: #9aa3b2; }
-.color-label { color: #202a3d; font-size: 12px; font-weight: 800; letter-spacing: -.025em; }
-.data-chip { color: #8a93a3; font-size: 10px; }
-.data-chip b { margin-left: 3px; color: #44506a; font-size: 11px; }
-.feedback { min-height: 18px; margin: 15px 2px 0; color: #80899a; font-size: 11px; }
-
-.footer-note { display: flex; align-items: flex-start; gap: 10px; margin: 18px 3px 0; color: #9098a7; }
-.lock-icon { display: grid; width: 19px; height: 19px; flex: 0 0 19px; place-items: center; border: 1px solid #dce1e9; border-radius: 50%; color: #68748b; font-size: 13px; }
-.footer-note p { margin: 1px 0 0; font-size: 10px; line-height: 1.6; }
-
-@media (max-width: 560px) {
-  .app-shell { width: min(100% - 28px, 790px); }
-  .topbar { height: 65px; }
-  .hero { padding: 43px 0 22px; }
-  .hero-copy { max-width: 300px; line-height: 1.7; }
-  .panel { padding: 21px 17px 22px; border-radius: 16px; }
-  .panel-heading h2 { font-size: 17px; }
-  .status-pill { padding: 7px 9px; font-size: 10px; }
-  .connection-actions .button { flex: 1; padding: 0 10px; }
-  .color-grid { grid-template-columns: 1fr; gap: 9px; }
-  .color-button { min-height: 85px; display: grid; grid-template-columns: 38px 1fr auto; align-items: center; gap: 10px; padding: 12px; }
-  .data-chip { justify-self: end; }
-  .brand-muted { font-size: 9px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
-}
-
-</style>
-  <script defer>
-// UUIDs and message format match kocoafab-1.0.6/ble_library.py.
-const UART_SERVICE_UUID = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
-// ble_library calls this its UART_RX characteristic: the browser writes commands here.
-const UART_RX_CHARACTERISTIC_UUID = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
-
-const connectButton = document.querySelector("#connectButton");
-const disconnectButton = document.querySelector("#disconnectButton");
-const statusPill = document.querySelector("#connectionStatus");
-const statusText = document.querySelector("#statusText");
-const deviceName = document.querySelector("#deviceName");
-const supportNote = document.querySelector("#supportNote");
-const feedback = document.querySelector("#feedback");
-const lastSent = document.querySelector("#lastSent");
-const colorButtons = [...document.querySelectorAll(".color-button")];
-
-let bluetoothDevice = null;
-let rxCharacteristic = null;
-let busy = false;
-
-function setStatus(message, state = "idle") {
-  statusText.textContent = message;
-  statusPill.classList.toggle("is-connected", state === "connected");
-  statusPill.classList.toggle("is-error", state === "error");
-}
-
-function setBusy(value) {
-  busy = value;
-  connectButton.disabled = value || Boolean(bluetoothDevice?.gatt?.connected);
-  disconnectButton.disabled = value || !bluetoothDevice?.gatt?.connected;
-  colorButtons.forEach((button) => {
-    button.disabled = value || !bluetoothDevice?.gatt?.connected;
-  });
-}
-
-function handleDisconnected() {
-  rxCharacteristic = null;
-  setStatus("연결 해제됨");
-  deviceName.hidden = true;
-  setBusy(false);
-  feedback.textContent = "ESP32 연결이 끊겼습니다. 다시 연결할 수 있어요.";
-}
-
-async function connectBluetooth() {
-  if (!navigator.bluetooth) {
-    setStatus("Web Bluetooth 미지원", "error");
-    feedback.textContent = "Chrome 또는 Edge 브라우저에서 HTTPS/localhost로 페이지를 열어주세요.";
-    return;
-  }
-
-  setBusy(true);
-  setStatus("ESP32 검색 중…");
-  feedback.textContent = "기기 선택 창에서 ESP32를 선택하세요.";
-
-  try {
-    bluetoothDevice = await navigator.bluetooth.requestDevice({
-      filters: [{ namePrefix: "ESP" }],
-      optionalServices: [UART_SERVICE_UUID],
-    });
-    bluetoothDevice.addEventListener("gattserverdisconnected", handleDisconnected);
-
-    const server = await bluetoothDevice.gatt.connect();
-    const service = await server.getPrimaryService(UART_SERVICE_UUID);
-    rxCharacteristic = await service.getCharacteristic(UART_RX_CHARACTERISTIC_UUID);
-
-    deviceName.textContent = `연결된 기기 · ${bluetoothDevice.name || "ESP32"}`;
-    deviceName.hidden = false;
-    setStatus("연결됨", "connected");
-    feedback.textContent = "연결되었습니다. 색상 버튼을 눌러 명령을 보내세요.";
-  } catch (error) {
-    console.error("BLE connection failed:", error);
-    rxCharacteristic = null;
-    if (error.name === "NotFoundError") {
-      setStatus("기기 선택 취소");
-      feedback.textContent = "기기 선택이 취소되었습니다. 연결 버튼으로 다시 시도하세요.";
-    } else {
-      setStatus("연결 실패", "error");
-      feedback.textContent = error.message || "ESP32와 연결하지 못했습니다. 전원과 BLE 광고를 확인하세요.";
+    :root {
+      color-scheme: light;
+      font-family: "DM Sans", "Noto Sans KR", sans-serif;
+      color: #172033;
+      background: #f5f7fb;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      --muted: #7b8495;
+      --line: #e7eaf0;
+      --blue: #4358d8;
+      --navy: #111a2f;
     }
-    bluetoothDevice = null;
-  } finally {
-    setBusy(false);
-  }
-}
 
-function disconnectBluetooth() {
-  if (bluetoothDevice?.gatt?.connected) {
-    bluetoothDevice.gatt.disconnect();
-  } else {
-    handleDisconnected();
-  }
-}
+    * { box-sizing: border-box; }
 
-async function sendCommand(value, label) {
-  if (!rxCharacteristic || !bluetoothDevice?.gatt?.connected || busy) {
-    feedback.textContent = "먼저 ESP32에 연결하세요.";
-    return;
-  }
-
-  setBusy(true);
-  try {
-    // ble_library.py runs value.decode("utf-8"), so send the ASCII digit as UTF-8 text.
-    const payload = new TextEncoder().encode(value);
-    if (typeof rxCharacteristic.writeValueWithoutResponse === "function") {
-      await rxCharacteristic.writeValueWithoutResponse(payload);
-    } else {
-      await rxCharacteristic.writeValue(payload);
+    body {
+      margin: 0;
+      min-width: 320px;
+      min-height: 100vh;
+      background: #f5f7fb;
     }
-    lastSent.textContent = `전송 완료 · ${value}`;
-    feedback.textContent = `“${label}” 명령을 전송했습니다.`;
-  } catch (error) {
-    console.error("BLE write failed:", error);
-    feedback.textContent = "전송에 실패했습니다. 연결 상태를 확인하고 다시 눌러주세요.";
-    if (!bluetoothDevice?.gatt?.connected) handleDisconnected();
-  } finally {
-    setBusy(false);
-  }
-}
 
-connectButton.addEventListener("click", connectBluetooth);
-disconnectButton.addEventListener("click", disconnectBluetooth);
-colorButtons.forEach((button) => {
-  button.addEventListener("click", () => {
-    sendCommand(button.dataset.value, button.querySelector(".color-label").textContent);
-  });
-});
+    button { font: inherit; }
 
-if (!navigator.bluetooth) {
-  supportNote.textContent = "이 브라우저는 Web Bluetooth를 지원하지 않거나 보안 연결이 아닙니다. Chrome/Edge의 HTTPS 또는 localhost에서 사용하세요.";
-  supportNote.hidden = false;
-}
+    .app-shell {
+      width: min(100% - 40px, 790px);
+      margin: 0 auto;
+      padding-bottom: 54px;
+    }
 
-setBusy(false);
+    .topbar {
+      height: 76px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #e8ebf1;
+    }
 
-</script>
+    .brand {
+      display: inline-flex;
+      gap: 11px;
+      align-items: center;
+      color: var(--navy);
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -.025em;
+      text-decoration: none;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 31px;
+      height: 31px;
+      place-items: center;
+      border-radius: 10px;
+      background: var(--navy);
+      color: white;
+      font-size: 16px;
+    }
+
+    .brand-muted {
+      margin-left: 7px;
+      color: #9098a7;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .12em;
+    }
+
+    .protocol-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 99px;
+      color: #697386;
+      background: #fff;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .protocol-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #6876df;
+      box-shadow: 0 0 0 3px #eef0ff;
+    }
+
+    .hero { padding: 58px 0 31px; }
+
+    .eyebrow, .step-label {
+      margin: 0 0 13px;
+      color: var(--blue);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: .16em;
+    }
+
+    .hero h1 {
+      margin: 0;
+      color: var(--navy);
+      font-size: clamp(34px, 7vw, 51px);
+      line-height: 1.2;
+      letter-spacing: -.055em;
+      font-weight: 800;
+    }
+
+    .hero h1 span { color: #8a94a8; }
+
+    .hero-copy {
+      margin: 17px 0 0;
+      color: #717b8e;
+      font-size: 14px;
+    }
+
+    .panel {
+      margin-top: 18px;
+      padding: 25px 27px 27px;
+      border: 1px solid #e7eaf0;
+      border-radius: 19px;
+      background: #fff;
+      box-shadow: 0 9px 28px rgba(23, 32, 51, .035);
+    }
+
+    .panel-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .panel-heading h2 {
+      margin: 0;
+      color: var(--navy);
+      font-size: 19px;
+      letter-spacing: -.035em;
+    }
+
+    .step-label {
+      margin-bottom: 6px;
+      font-size: 9px;
+    }
+
+    .panel-copy {
+      margin: 12px 0 20px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.7;
+    }
+
+    .panel-copy strong { color: #45506a; }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 11px;
+      border: 1px solid #e7eaf0;
+      border-radius: 99px;
+      color: #788194;
+      background: #fafbfc;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .status-indicator {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #adb4c2;
+    }
+
+    .status-pill.is-connected {
+      color: #18794e;
+      border-color: #d4efdf;
+      background: #f1fbf5;
+    }
+
+    .status-pill.is-connected .status-indicator {
+      background: #26a269;
+      box-shadow: 0 0 0 3px #dff5e8;
+    }
+
+    .status-pill.is-error {
+      color: #bd3b37;
+      border-color: #f4d8d5;
+      background: #fff6f5;
+    }
+
+    .status-pill.is-error .status-indicator { background: #dc5048; }
+
+    .connection-actions { display: flex; gap: 10px; }
+
+    .button {
+      min-height: 45px;
+      padding: 0 18px;
+      border: 1px solid transparent;
+      border-radius: 11px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 700;
+      transition: transform .16s ease, box-shadow .16s ease, background .16s ease;
+    }
+
+    .button:not(:disabled):hover,
+    .color-button:not(:disabled):hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 18px rgba(24, 35, 68, .1);
+    }
+
+    .button:disabled, .color-button:disabled {
+      cursor: not-allowed;
+      opacity: .48;
+    }
+
+    .button-primary {
+      min-width: 160px;
+      color: #fff;
+      background: var(--navy);
+    }
+
+    .button-primary span {
+      margin-right: 8px;
+      font-size: 15px;
+    }
+
+    .button-secondary {
+      color: #596477;
+      border-color: #e4e8ef;
+      background: #fff;
+    }
+
+    .device-name {
+      margin: 15px 0 0;
+      color: #4358d8;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .support-note {
+      margin: 12px 0 0;
+      color: #b23c36;
+      font-size: 11px;
+      line-height: 1.6;
+    }
+
+    .controls-panel { padding-bottom: 19px; }
+    .send-count { color: #9aa2b1; font-size: 10px; font-weight: 700; }
+
+    .color-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .color-button {
+      display: flex;
+      min-height: 152px;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: space-between;
+      padding: 16px;
+      border: 1px solid #e7eaf0;
+      border-radius: 14px;
+      background: #fff;
+      text-align: left;
+      cursor: pointer;
+      transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+    }
+
+    .color-button.red { background: linear-gradient(145deg, #fff, #fff8f7); }
+    .color-button.yellow { background: linear-gradient(145deg, #fff, #fffdf1); }
+    .color-button.off { background: linear-gradient(145deg, #fff, #f7f8fb); }
+
+    .color-preview {
+      display: grid;
+      width: 35px;
+      height: 35px;
+      place-items: center;
+      border: 1px solid rgba(20, 28, 45, .07);
+      border-radius: 11px;
+      background: #fff;
+    }
+
+    .color-preview span {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+    }
+
+    .red .color-preview span {
+      background: #f04444;
+      box-shadow: 0 0 12px rgba(240, 68, 68, .46);
+    }
+
+    .yellow .color-preview span {
+      background: #f2c230;
+      box-shadow: 0 0 12px rgba(242, 194, 48, .55);
+    }
+
+    .off .color-preview span { background: #9aa3b2; }
+
+    .color-label {
+      color: #202a3d;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: -.025em;
+    }
+
+    .data-chip { color: #8a93a3; font-size: 10px; }
+    .data-chip b { margin-left: 3px; color: #44506a; font-size: 11px; }
+
+    .feedback {
+      min-height: 18px;
+      margin: 15px 2px 0;
+      color: #80899a;
+      font-size: 11px;
+    }
+
+    .footer-note {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin: 18px 3px 0;
+      color: #9098a7;
+    }
+
+    .lock-icon {
+      display: grid;
+      width: 19px;
+      height: 19px;
+      flex: 0 0 19px;
+      place-items: center;
+      border: 1px solid #dce1e9;
+      border-radius: 50%;
+      color: #68748b;
+      font-size: 13px;
+    }
+
+    .footer-note p {
+      margin: 1px 0 0;
+      font-size: 10px;
+      line-height: 1.6;
+    }
+
+    @media (max-width: 560px) {
+      .app-shell { width: min(100% - 28px, 790px); }
+      .topbar { height: 65px; }
+      .hero { padding: 43px 0 22px; }
+      .hero-copy { max-width: 300px; line-height: 1.7; }
+      .panel { padding: 21px 17px 22px; border-radius: 16px; }
+      .panel-heading h2 { font-size: 17px; }
+      .status-pill { padding: 7px 9px; font-size: 10px; }
+      .connection-actions .button { flex: 1; padding: 0 10px; }
+      .color-grid { grid-template-columns: 1fr; gap: 9px; }
+      .color-button {
+        min-height: 85px;
+        display: grid;
+        grid-template-columns: 38px 1fr auto;
+        align-items: center;
+        gap: 10px;
+        padding: 12px;
+      }
+      .data-chip { justify-self: end; }
+      .brand-muted { font-size: 9px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+      }
+    }
+  </style>
 </head>
 <body>
   <main class="app-shell">
@@ -262,16 +408,25 @@ setBusy(false);
           <h2 id="connection-title">ESP32 연결</h2>
         </div>
         <span class="status-pill" id="connectionStatus" role="status" aria-live="polite">
-          <span class="status-indicator"></span><span id="statusText">연결 대기 중</span>
+          <span class="status-indicator"></span>
+          <span id="statusText">연결 대기 중</span>
         </span>
       </div>
-      <p class="panel-copy">전원을 켠 ESP32를 검색해 연결합니다. 기기 이름은 <strong>ESP</strong>로 시작해야 합니다.</p>
+
+      <p class="panel-copy">
+        전원을 켠 ESP32를 검색해 연결합니다. 기기 이름은
+        <strong>ESP</strong>로 시작해야 합니다.
+      </p>
+
       <div class="connection-actions">
         <button class="button button-primary" id="connectButton" type="button">
           <span aria-hidden="true">↗</span> ESP32 연결
         </button>
-        <button class="button button-secondary" id="disconnectButton" type="button" disabled>연결 해제</button>
+        <button class="button button-secondary" id="disconnectButton" type="button" disabled>
+          연결 해제
+        </button>
       </div>
+
       <p class="device-name" id="deviceName" hidden></p>
       <p class="support-note" id="supportNote" hidden></p>
     </section>
@@ -284,6 +439,7 @@ setBusy(false);
         </div>
         <span class="send-count" id="lastSent">전송 대기</span>
       </div>
+
       <p class="panel-copy">버튼을 누르면 지정된 값이 UTF-8 텍스트로 전송됩니다.</p>
 
       <div class="color-grid">
@@ -292,18 +448,23 @@ setBusy(false);
           <span class="color-label">빨간색으로 켜기</span>
           <span class="data-chip">전송값 <b>1</b></span>
         </button>
+
         <button class="color-button yellow" type="button" data-value="2" disabled>
           <span class="color-preview" aria-hidden="true"><span></span></span>
           <span class="color-label">노랑색으로 켜기</span>
           <span class="data-chip">전송값 <b>2</b></span>
         </button>
+
         <button class="color-button off" type="button" data-value="3" disabled>
           <span class="color-preview" aria-hidden="true"><span></span></span>
           <span class="color-label">끄기</span>
           <span class="data-chip">전송값 <b>3</b></span>
         </button>
       </div>
-      <p class="feedback" id="feedback" role="status" aria-live="polite">먼저 ESP32에 연결하세요.</p>
+
+      <p class="feedback" id="feedback" role="status" aria-live="polite">
+        먼저 ESP32에 연결하세요.
+      </p>
     </section>
 
     <footer class="footer-note">
@@ -311,7 +472,163 @@ setBusy(false);
       <p>연결은 브라우저에서 직접 이루어집니다. HTTPS 또는 localhost에서 Chrome·Edge로 열어주세요.</p>
     </footer>
   </main>
+
+  <script>
+    // ble_library.py와 일치하는 UART 서비스 및 쓰기 특성 UUID입니다.
+    const UART_SERVICE_UUID = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
+    const UART_RX_CHARACTERISTIC_UUID = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
+
+    const connectButton = document.querySelector("#connectButton");
+    const disconnectButton = document.querySelector("#disconnectButton");
+    const statusPill = document.querySelector("#connectionStatus");
+    const statusText = document.querySelector("#statusText");
+    const deviceName = document.querySelector("#deviceName");
+    const supportNote = document.querySelector("#supportNote");
+    const feedback = document.querySelector("#feedback");
+    const lastSent = document.querySelector("#lastSent");
+    const colorButtons = [...document.querySelectorAll(".color-button")];
+
+    let bluetoothDevice = null;
+    let rxCharacteristic = null;
+    let busy = false;
+
+    function setStatus(message, state = "idle") {
+      statusText.textContent = message;
+      statusPill.classList.toggle("is-connected", state === "connected");
+      statusPill.classList.toggle("is-error", state === "error");
+    }
+
+    function setBusy(value) {
+      busy = value;
+      connectButton.disabled = value || Boolean(bluetoothDevice?.gatt?.connected);
+      disconnectButton.disabled = value || !bluetoothDevice?.gatt?.connected;
+
+      colorButtons.forEach((button) => {
+        button.disabled = value || !bluetoothDevice?.gatt?.connected;
+      });
+    }
+
+    function handleDisconnected() {
+      rxCharacteristic = null;
+      setStatus("연결 해제됨");
+      deviceName.hidden = true;
+      setBusy(false);
+      feedback.textContent = "ESP32 연결이 끊겼습니다. 다시 연결할 수 있어요.";
+    }
+
+    async function connectBluetooth() {
+      if (!navigator.bluetooth) {
+        setStatus("Web Bluetooth 미지원", "error");
+        feedback.textContent =
+          "Chrome 또는 Edge 브라우저에서 HTTPS/localhost로 페이지를 열어주세요.";
+        return;
+      }
+
+      setBusy(true);
+      setStatus("ESP32 검색 중…");
+      feedback.textContent = "기기 선택 창에서 ESP32를 선택하세요.";
+
+      try {
+        bluetoothDevice = await navigator.bluetooth.requestDevice({
+          filters: [{ namePrefix: "ESP" }],
+          optionalServices: [UART_SERVICE_UUID],
+        });
+
+        bluetoothDevice.addEventListener(
+          "gattserverdisconnected",
+          handleDisconnected
+        );
+
+        const server = await bluetoothDevice.gatt.connect();
+        const service = await server.getPrimaryService(UART_SERVICE_UUID);
+        rxCharacteristic = await service.getCharacteristic(
+          UART_RX_CHARACTERISTIC_UUID
+        );
+
+        deviceName.textContent =
+          `연결된 기기 · ${bluetoothDevice.name || "ESP32"}`;
+        deviceName.hidden = false;
+        setStatus("연결됨", "connected");
+        feedback.textContent =
+          "연결되었습니다. 색상 버튼을 눌러 명령을 보내세요.";
+      } catch (error) {
+        console.error("BLE connection failed:", error);
+        rxCharacteristic = null;
+
+        if (error.name === "NotFoundError") {
+          setStatus("기기 선택 취소");
+          feedback.textContent =
+            "기기 선택이 취소되었습니다. 연결 버튼으로 다시 시도하세요.";
+        } else {
+          setStatus("연결 실패", "error");
+          feedback.textContent =
+            error.message || "ESP32 연결에 실패했습니다. 전원과 BLE 광고를 확인하세요.";
+        }
+
+        bluetoothDevice = null;
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    function disconnectBluetooth() {
+      if (bluetoothDevice?.gatt?.connected) {
+        bluetoothDevice.gatt.disconnect();
+      } else {
+        handleDisconnected();
+      }
+    }
+
+    async function sendCommand(value, label) {
+      if (!rxCharacteristic || !bluetoothDevice?.gatt?.connected || busy) {
+        feedback.textContent = "먼저 ESP32에 연결하세요.";
+        return;
+      }
+
+      setBusy(true);
+
+      try {
+        // ble_library.py가 UTF-8 문자열로 읽도록 숫자 한 글자를 전송합니다.
+        const payload = new TextEncoder().encode(value);
+
+        if (typeof rxCharacteristic.writeValueWithoutResponse === "function") {
+          await rxCharacteristic.writeValueWithoutResponse(payload);
+        } else {
+          await rxCharacteristic.writeValue(payload);
+        }
+
+        lastSent.textContent = `전송 완료 · ${value}`;
+        feedback.textContent = `“${label}” 명령을 전송했습니다.`;
+      } catch (error) {
+        console.error("BLE write failed:", error);
+        feedback.textContent =
+          "전송에 실패했습니다. 연결 상태를 확인하고 다시 눌러주세요.";
+
+        if (!bluetoothDevice?.gatt?.connected) {
+          handleDisconnected();
+        }
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    connectButton.addEventListener("click", connectBluetooth);
+    disconnectButton.addEventListener("click", disconnectBluetooth);
+
+    colorButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        const label = button.querySelector(".color-label").textContent;
+        sendCommand(button.dataset.value, label);
+      });
+    });
+
+    if (!navigator.bluetooth) {
+      supportNote.textContent =
+        "이 브라우저는 Web Bluetooth를 지원하지 않거나 보안 연결이 아닙니다. Chrome/Edge의 HTTPS 또는 localhost에서 사용하세요.";
+      supportNote.hidden = false;
+    }
+
+    setBusy(false);
+  </script>
 </body>
 </html>
-
-
